@@ -18,6 +18,7 @@ class ItemController extends Controller
 {
     public function index(Request $request): View
     {
+        $request->validate(['q' => ['nullable', 'string', 'max:255']]);
         $search = $request->string('q')->trim()->toString();
 
         return view('manage.index', [

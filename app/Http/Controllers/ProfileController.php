@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\FinePayment;
 use App\Models\Payment;
 use App\Models\ReturnRecord;
 use App\Models\User;
@@ -53,7 +54,7 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        if ($user->rentals()->exists() || ReturnRecord::where('checked_by', $user->id)->exists() || Payment::where('verified_by', $user->id)->exists()) {
+        if ($user->rentals()->exists() || ReturnRecord::where('checked_by', $user->id)->exists() || Payment::where('verified_by', $user->id)->exists() || FinePayment::where('verified_by', $user->id)->exists()) {
             return back()->with('error', 'Akunmu masih punya catatan transaksi. Hubungi admin untuk mengurusnya.');
         }
 
@@ -66,7 +67,7 @@ class ProfileController extends Controller
                 return false;
             }
 
-            if ($lockedUser->rentals()->exists() || ReturnRecord::where('checked_by', $lockedUser->id)->exists() || Payment::where('verified_by', $lockedUser->id)->exists()) {
+            if ($lockedUser->rentals()->exists() || ReturnRecord::where('checked_by', $lockedUser->id)->exists() || Payment::where('verified_by', $lockedUser->id)->exists() || FinePayment::where('verified_by', $lockedUser->id)->exists()) {
                 return false;
             }
 

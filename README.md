@@ -77,8 +77,8 @@ Daftar dependensi dan skrip tersedia di [composer.json](composer.json) serta [pa
 ### 1. Ambil proyek dan siapkan konfigurasi
 
 ```bash
-git clone https://github.com/jemtod/Project-UAS-PEMWEB.git
-cd Project-UAS-PEMWEB
+git clone https://github.com/jemtod/Kemahin.git
+cd Kemahin
 cp .env.example .env
 ```
 

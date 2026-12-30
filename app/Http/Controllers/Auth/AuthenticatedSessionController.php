@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -48,7 +49,11 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('login')->with('error', 'Akun belum memiliki role.');
         }
 
-        return redirect()->route('dashboard.'.$role);
+        if (Route::has('dashboard.'.$role)) {
+            return redirect()->route('dashboard.'.$role);
+        }
+
+        return redirect()->route('dashboard.role', ['role' => $role]);
     }
 
     /**

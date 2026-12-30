@@ -18,7 +18,11 @@ class PaymentController extends Controller
 {
     public function index(Request $request): View
     {
-        $request->validate(['q' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', 'in:pending,verified,rejected']]);
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:pending,verified,rejected'],
+            'rental' => ['nullable', 'integer', 'min:1'],
+        ]);
         $canVerify = $request->user()->can('verify_payments');
         $canViewAllPayments = $request->user()->can('view_all_payments');
         $search = $request->string('q')->trim()->toString();
@@ -96,6 +100,10 @@ class PaymentController extends Controller
 
                     if ($payment->rental_id !== $rental->id) {
                         throw ValidationException::withMessages(['rental_id' => 'Rental pada pembayaran yang sudah dibuat tidak dapat diubah.']);
+                    }
+
+                    if ($payment->status === 'verified') {
+                        throw ValidationException::withMessages(['status' => 'Pembayaran terverifikasi tidak dapat diubah.']);
                     }
                 } elseif ($rental->payment()->exists()) {
                     throw ValidationException::withMessages(['rental_id' => 'Rental ini sudah memiliki pembayaran. Edit pembayaran yang ada.']);

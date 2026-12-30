@@ -30,7 +30,13 @@ class RentalController extends Controller
 
     public function index(Request $request): View
     {
-        $request->validate(['q' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', 'in:'.implode(',', array_keys(self::STATUSES))]]);
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:'.implode(',', array_keys(self::STATUSES))],
+            'item' => ['nullable', 'integer', 'min:1'],
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
         $isRenter = ! $request->user()->can('view_all_rentals');
         $canManageRentals = $request->user()->can('manage_rentals');
         $search = $request->string('q')->trim()->toString();

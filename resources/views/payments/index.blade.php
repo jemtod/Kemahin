@@ -9,7 +9,7 @@
         <x-table :columns="['rental'=>'Penyewaan','method'=>'Metode','amount'=>'Jumlah','status'=>'Status','actions'=>'Tindakan']" :paginator="$records">
             @forelse($records as $record)
                 <tr class="border-b border-stone-200/70 dark:border-stone-700"><td class="px-4 py-4"><span class="font-semibold">{{ $record->rental->code }}</span><span class="muted mt-1 block text-xs">{{ $record->rental->user->name }}</span></td><td class="px-4 py-4">{{ $methods[$record->method] ?? $record->method }}</td><td class="px-4 py-4 font-semibold whitespace-nowrap">Rp{{ number_format($record->amount,0,',','.') }}</td><td class="px-4 py-4"><x-status-badge :status="$record->status" /></td>
-                    <td class="px-4 py-3"><div class="flex gap-2" x-data><button type="button" class="btn-secondary" x-on:click="$dispatch('open-modal', 'read-{{ $record->id }}')">Detail</button>@if($canVerifyPayments || $record->status !== 'verified')<button type="button" class="btn-secondary" x-on:click="$dispatch('open-modal', 'edit-{{ $record->id }}')">{{ $canVerifyPayments ? 'Periksa' : 'Edit' }}</button>@if($record->status !== 'verified')<button type="button" class="btn-danger" x-on:click="$dispatch('open-modal', 'delete-{{ $record->id }}')">Hapus</button>@endif @endif</div></td></tr>
+                    <td class="px-4 py-3"><div class="flex gap-2" x-data><button type="button" class="btn-secondary" x-on:click="$dispatch('open-modal', 'read-{{ $record->id }}')">Detail</button>@if($record->status !== 'verified')<button type="button" class="btn-secondary" x-on:click="$dispatch('open-modal', 'edit-{{ $record->id }}')">{{ $canVerifyPayments ? 'Periksa' : 'Edit' }}</button><button type="button" class="btn-danger" x-on:click="$dispatch('open-modal', 'delete-{{ $record->id }}')">Hapus</button>@endif</div></td></tr>
             @empty
                 <tr><td colspan="5" class="px-6 py-14 text-center"><h2 class="font-serif text-2xl">Belum ada bukti bayar di sini.</h2><p class="muted mt-2">{{ request()->hasAny(['q','status']) ? 'Coba kata kunci atau status yang lain.' : 'Punya penyewaan yang menunggu? Catat pembayarannya lewat tombol di atas.' }}</p></td></tr>
             @endforelse
@@ -17,11 +17,9 @@
     </div>
     <x-modal name="create" :show="old('_modal') === 'create' || (request()->filled('rental') && !$errors->any())" title="Catat pembayaran" focusable>@include('payments.form',['record'=>null,'context'=>'create'])</x-modal>
     @foreach($records as $record)
-        @if($canVerifyPayments || $record->status !== 'verified')
+        @if($record->status !== 'verified')
             <x-modal name="edit-{{ $record->id }}" :show="old('_modal') === 'edit-'.$record->id" title="Perbarui pembayaran" focusable>@include('payments.form',['record'=>$record,'context'=>'edit-'.$record->id])</x-modal>
-            @if($record->status !== 'verified')
-                <x-delete-modal name="delete-{{ $record->id }}" :action="route('payments.destroy',$record)" title="Hapus catatan pembayaran?" description="Bukti bayar ini akan dihapus. Penyewaanmu tetap tercatat dan bisa dibayar kembali." />
-            @endif
+            <x-delete-modal name="delete-{{ $record->id }}" :action="route('payments.destroy',$record)" title="Hapus catatan pembayaran?" description="Bukti bayar ini akan dihapus. Penyewaanmu tetap tercatat dan bisa dibayar kembali." />
         @endif
         <x-modal name="read-{{ $record->id }}" :title="'Pembayaran '.$record->rental->code" focusable>
             <div class="p-5 sm:p-7"><div class="mb-6 flex items-center justify-between gap-4"><h2 class="section-title text-2xl">{{ $record->rental->code }}</h2><button type="button" class="btn-secondary" x-on:click="$dispatch('close')">Tutup</button></div>

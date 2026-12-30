@@ -179,10 +179,19 @@ Alpine.data('qrScanner', () => ({
     code: '',
     cameraError: '',
     cameraActive: false,
+    cameraStarting: false,
+    cameraRequest: 0,
     stream: null,
     detector: null,
     frameRequest: null,
+    init() {
+        this.code = this.$refs.scanForm.querySelector('[name="code"]')?.value ?? '';
+    },
     async startCamera() {
+        if (this.cameraStarting || this.cameraActive) {
+            return;
+        }
+
         this.cameraError = '';
 
         if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
@@ -190,19 +199,42 @@ Alpine.data('qrScanner', () => ({
             return;
         }
 
+        const request = ++this.cameraRequest;
+        this.cameraStarting = true;
+
         try {
             this.detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-            this.stream = await navigator.mediaDevices.getUserMedia({
+            const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: { ideal: 'environment' } },
                 audio: false,
             });
-            this.$refs.video.srcObject = this.stream;
+
+            if (request !== this.cameraRequest) {
+                for (const track of stream.getTracks()) {
+                    track.stop();
+                }
+                return;
+            }
+
+            this.stream = stream;
+            this.$refs.video.srcObject = stream;
             await this.$refs.video.play();
+
+            if (request !== this.cameraRequest) {
+                return;
+            }
+
             this.cameraActive = true;
             this.detectFrame();
         } catch {
-            this.stopCamera();
-            this.cameraError = 'Kamera belum bisa dibuka. Periksa izin kamera atau gunakan input kode manual.';
+            if (request === this.cameraRequest) {
+                this.stopCamera();
+                this.cameraError = 'Kamera belum bisa dibuka. Periksa izin kamera atau gunakan input kode manual.';
+            }
+        } finally {
+            if (request === this.cameraRequest) {
+                this.cameraStarting = false;
+            }
         }
     },
     async detectFrame() {
@@ -210,8 +242,15 @@ Alpine.data('qrScanner', () => ({
             return;
         }
 
+        const request = this.cameraRequest;
+
         try {
             const codes = await this.detector.detect(this.$refs.video);
+
+            if (request !== this.cameraRequest || !this.cameraActive) {
+                return;
+            }
+
             const code = codes[0]?.rawValue?.trim();
 
             if (code) {
@@ -222,15 +261,19 @@ Alpine.data('qrScanner', () => ({
                 return;
             }
         } catch {
-            this.stopCamera();
-            this.cameraError = 'Pemindaian kamera gagal. Gunakan input kode manual.';
+            if (request === this.cameraRequest) {
+                this.stopCamera();
+                this.cameraError = 'Pemindaian kamera gagal. Gunakan input kode manual.';
+            }
             return;
         }
 
         this.frameRequest = requestAnimationFrame(() => this.detectFrame());
     },
     stopCamera() {
+        this.cameraRequest++;
         this.cameraActive = false;
+        this.cameraStarting = false;
 
         if (this.frameRequest) {
             cancelAnimationFrame(this.frameRequest);
@@ -242,6 +285,7 @@ Alpine.data('qrScanner', () => ({
         }
 
         this.stream = null;
+        this.detector = null;
 
         if (this.$refs.video) {
             this.$refs.video.srcObject = null;

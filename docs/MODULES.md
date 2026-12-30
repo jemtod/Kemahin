@@ -2,6 +2,16 @@
 
 Audit struktur dan kode lokal: **30 Desember 2026**. Setiap file memiliki satu pemilik untuk tim lima orang; BASE adalah fondasi bersama dengan satu penanggung jawab integrasi yang disepakati tim. Audit ini tidak memindahkan file, memisahkan controller, atau mengimplementasikan fitur.
 
+### Verifikasi ulang sumber dan GitHub
+
+Pemeriksaan ulang pada **30 Desember 2026** menemukan bahwa GitHub sudah memiliki branch `main`, sedangkan folder sumber lokal masih pada branch `main` tanpa commit. Bagian **Hasil Langkah 0** di bawah adalah catatan pemeriksaan sebelumnya, bukan keadaan remote saat ini.
+
+- Tip `main` GitHub saat diperiksa: `f970a79544b2e8b7868128c94279450bfcacefdf` (`docs: restore module manifests and base documents`). Pemeriksaan memakai `git ls-remote` dan clone terpisah; metadata Git sumber tidak diubah.
+- Enam manifest berisi **215 path unik**. Semuanya tersedia pada sumber dan menjadi file tracked di GitHub, tanpa path tambahan, hilang, atau kepemilikan ganda.
+- Sebelum perbaikan aplikasi dalam pemeriksaan ulang, **214 dari 215 file sumber identik secara byte dengan GitHub**. Perbedaannya hanya `prompt.md`: versi lokal menempatkan `ubayxx` pada Modul 4 dan `parakaaa` pada Modul 5; GitHub saat itu masih memakai pembagian sebaliknya.
+- Petunjuk clone di `README.md` diperbaiki agar menggunakan `https://github.com/jemtod/Kemahin.git` dan direktori `Kemahin`. Perubahan lokal berikutnya perlu melalui commit dan push tersendiri agar tersedia di GitHub.
+- Pemeriksaan kesesuaian awal ini tidak membuat commit, melakukan push, atau menimpa `prompt.md`. Publikasi perbaikan yang diminta setelah audit menggunakan clone terpisah tanpa mengubah metadata Git sumber. Hasil pengujian aplikasi pada pemeriksaan ulang dicatat di `laporan.md`.
+
 ## Cakupan dan aturan hitung
 
 - Inventaris sumber saat ini berisi **215 file**: 212 file dari audit awal, `.gitignore`, `.env.example`, serta dokumen `prompt.md`. Cakupan meliputi kode aplikasi, Laravel scaffold, konfigurasi, migrasi, factory, seeder, tes, aset, manifest/lock, dan dokumentasi; asal penulis tiap file tidak dapat dibuktikan dari history yang masih kosong.
@@ -496,7 +506,7 @@ Pemilik berikut sama dengan manifest. Kontributor domain lain mengajukan perubah
 | `app/Models/User.php` dan `database/factories/UserFactory.php` | BASE | Modul 1 mengusulkan atribut auth; Modul 3 mengusulkan relasi rental. Sepakati nama atribut/relasi dahulu. |
 | `database/seeders/DatabaseSeeder.php` | BASE | Domain menjaga seeder masing-masing; integrator menjaga urutan dan prasyarat tabel. |
 | `database/seeders/RoleSeeder.php`; migrasi `2026_12_22_092355_grant_permissions_required_by_application_routes.php` dan `2026_12_28_230002_grant_new_feature_permissions.php` di `database/migrations/` | Modul 1 | Modul 2–5 mengirim kebutuhan permission, pemilik auth menyatukan nama dan role penerima. |
-| `app/Http/Controllers/Auth/AuthenticatedSessionController.php` | Modul 1 | Sepakati nama route dashboard dengan Modul 5. Login empat role awal memakai route bernama langsung; fallback role kustom baru ada pada route /dashboard dan belum dipakai controller login. |
+| `app/Http/Controllers/Auth/AuthenticatedSessionController.php` | Modul 1 | Sepakati nama route dashboard dengan Modul 5. Login empat role awal memakai route bernama langsung; role tambahan memakai fallback route dashboard dinamis. |
 | `app/Http/Controllers/UserController.php`, `app/Http/Controllers/ProfileController.php` | Modul 1 | Pemeriksaan histori/audit transaksi disepakati dengan Modul 3/4; pertahankan perlindungan penghapusan akun. |
 | `app/Http/Controllers/CatalogController.php` | Modul 2 | Method home memasok landing Modul 5; kalender memakai layanan Modul 3. Sepakati data view/JSON sebelum mengubah query. |
 | `app/Models/Item.php` | Modul 2 | Modul 3 meninjau logika reservasi/pivot; Modul 5 memakai accessor gambar/rating/stok. Perubahan scope/relasi melalui pemilik. |
@@ -515,7 +525,7 @@ Pemilik berikut sama dengan manifest. Kontributor domain lain mengajukan perubah
 | `tests/Feature/CatalogTest.php` | Modul 2 | Juga mencakup landing, dashboard, kalender, dan lanjut sewa; koordinasikan dengan Modul 3/5. |
 | `tests/Feature/RentalPaymentManagementTest.php` | Modul 3 | Modul 4 meninjau kasus pembayaran; pemilik menjaga fixture dan alur pesanan. |
 | `tests/Feature/NewFeatureTest.php` | Modul 5 | Tes integrasi role/grafik/denda/scan/handover ditinjau pemilik domain terkait. |
-| `README.md`, `laporan.md`, `prompt.md`, `docs/MODULES.md`, enam manifest `docs/modules/` | BASE | Inventaris dan manifest diperbarui bersamaan. README masih menyebut repo Project-UAS-PEMWEB pada petunjuk clone; dicatat untuk pembaruan berikutnya, tanpa diubah pada audit ini. |
+| `README.md`, `laporan.md`, `prompt.md`, `docs/MODULES.md`, enam manifest `docs/modules/` | BASE | Inventaris dan manifest diperbarui bersamaan. Petunjuk clone README menggunakan repo Kemahin sesuai verifikasi ulang. |
 
 ## File yang penempatannya perlu keputusan
 

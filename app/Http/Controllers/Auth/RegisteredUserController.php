@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -48,16 +49,21 @@ class RegisteredUserController extends Controller
         ]);
 
         try {
-            $user = User::create([
-                'name' => $request->name,
-                'username' => $request->string('username')->lower()->toString(),
-                'email' => $request->string('email')->lower()->toString(),
-                'phone' => $request->string('phone')->toString(),
-                'password' => Hash::make($request->string('password')->toString()),
-            ]);
+            $user = DB::transaction(function () use ($request): User {
+                $user = User::create([
+                    'name' => $request->name,
+                    'username' => $request->string('username')->lower()->toString(),
+                    'email' => $request->string('email')->lower()->toString(),
+                    'phone' => $request->string('phone')->toString(),
+                    'password' => Hash::make($request->string('password')->toString()),
+                ]);
 
-            $user->assignRole('penyewa');
-            event(new Registered($user));
+                $user->assignRole('penyewa');
+                event(new Registered($user));
+
+                return $user;
+            });
+
             Auth::login($user);
 
             return redirect()->route('dashboard.penyewa')->with('success', 'Pendaftaran berhasil.');

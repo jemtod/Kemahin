@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveUserRequest;
+use App\Models\FinePayment;
 use App\Models\Payment;
 use App\Models\ReturnRecord;
 use App\Models\User;
@@ -18,6 +19,7 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
+        $request->validate(['q' => ['nullable', 'string', 'max:255']]);
         $search = $request->string('q')->trim()->toString();
         $users = User::with('roles')
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -104,7 +106,7 @@ class UserController extends Controller
             return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
         }
 
-        if ($user->rentals()->exists() || ReturnRecord::where('checked_by', $user->id)->exists() || Payment::where('verified_by', $user->id)->exists()) {
+        if ($user->rentals()->exists() || ReturnRecord::where('checked_by', $user->id)->exists() || Payment::where('verified_by', $user->id)->exists() || FinePayment::where('verified_by', $user->id)->exists()) {
             return back()->with('error', 'Pengguna masih tercatat dalam transaksi dan tidak dapat dihapus.');
         }
 
@@ -116,7 +118,7 @@ class UserController extends Controller
                 return false;
             }
 
-            if ($lockedUser->rentals()->exists() || ReturnRecord::where('checked_by', $lockedUser->id)->exists() || Payment::where('verified_by', $lockedUser->id)->exists()) {
+            if ($lockedUser->rentals()->exists() || ReturnRecord::where('checked_by', $lockedUser->id)->exists() || Payment::where('verified_by', $lockedUser->id)->exists() || FinePayment::where('verified_by', $lockedUser->id)->exists()) {
                 return false;
             }
 

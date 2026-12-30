@@ -16,7 +16,7 @@ class DashboardController extends Controller
     {
         $role = $request->user()->getRoleNames()->first();
         $rentals = Rental::query()->when(
-            $request->user()->can('create_rentals'),
+            ! $request->user()->can('view_all_rentals'),
             fn ($query) => $query->where('user_id', $request->user()->id),
         );
 

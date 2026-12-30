@@ -1,3 +1,4 @@
+@php($selected = is_array($selected) ? $selected : [])
 <fieldset class="mt-6">
     <legend class="font-semibold">Permission</legend>
     <p class="muted mt-1 text-sm">Centang hak akses yang boleh digunakan role ini.</p>

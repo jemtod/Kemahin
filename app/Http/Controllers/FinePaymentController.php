@@ -20,6 +20,7 @@ class FinePaymentController extends Controller
         $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'in:pending,verified,rejected'],
+            'rental' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $search = $request->string('q')->trim()->toString();

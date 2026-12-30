@@ -314,6 +314,41 @@ class RentalPaymentManagementTest extends TestCase
         $this->assertSame('verified', $payment->refresh()->status);
     }
 
+    /** @return array<string, array{string}> */
+    public static function paymentVerifierRoles(): array
+    {
+        return ['cashier' => ['kasir'], 'admin' => ['superadmin']];
+    }
+
+    #[DataProvider('paymentVerifierRoles')]
+    public function test_payment_verifiers_cannot_change_a_verified_payment(string $role): void
+    {
+        Storage::fake('public');
+        $verifier = $this->userWithRole($role);
+        $proof = $this->imageUpload('original.jpg')->store('payments', 'public');
+        $payment = Payment::factory()->create([
+            'method' => 'qris',
+            'proof_image' => $proof,
+            'status' => 'verified',
+            'verified_by' => $verifier->id,
+            'paid_at' => now()->subDay(),
+        ]);
+        $attributes = $payment->fresh()->getAttributes();
+
+        $this->actingAs($verifier)->put(route('payments.update', $payment), [
+            'rental_id' => $payment->rental_id,
+            'method' => 'cash',
+            'status' => 'pending',
+            'proof_image' => $this->imageUpload('replacement.jpg'),
+        ])->assertSessionHasErrors(['status' => 'Pembayaran terverifikasi tidak dapat diubah.']);
+
+        $this->assertSame($attributes, $payment->refresh()->getAttributes());
+        $this->assertSame([$proof], Storage::disk('public')->allFiles());
+        $this->get(route('payments.index'))->assertOk()
+            ->assertDontSee('value="edit-'.$payment->id.'"', false)
+            ->assertDontSee(route('payments.update', $payment), false);
+    }
+
     public function test_duplicate_payment_and_unsafe_proof_are_rejected(): void
     {
         Storage::fake('public');
@@ -486,6 +521,70 @@ class RentalPaymentManagementTest extends TestCase
         $this->actingAs($renter)->get(route('payments.index', ['q' => 'PAY-FILTER', 'status' => 'pending']))
             ->assertOk()->assertViewHas('records', fn ($records): bool => $records->total() === 11 && $records->count() === 10)
             ->assertSee('q=PAY-FILTER&amp;status=pending&amp;page=2', false)->assertDontSee('KMI-PAY-FILTER-OTHER');
+    }
+
+    /** @return array<string, array{string, array<string, mixed>, string}> */
+    public static function invalidPrefillQueries(): array
+    {
+        return [
+            'rental item array' => ['rentals.index', ['item' => ['1']], 'item'],
+            'rental start date array' => ['rentals.index', ['start_date' => ['2027-01-01']], 'start_date'],
+            'rental end date array' => ['rentals.index', ['end_date' => ['2027-01-02']], 'end_date'],
+            'rental invalid date' => ['rentals.index', ['start_date' => '2027-02-30'], 'start_date'],
+            'payment rental array' => ['payments.index', ['rental' => ['1']], 'rental'],
+        ];
+    }
+
+    #[DataProvider('invalidPrefillQueries')]
+    public function test_invalid_form_prefill_queries_return_validation_errors(string $route, array $query, string $field): void
+    {
+        $renter = $this->userWithRole('penyewa');
+
+        $this->actingAs($renter)->getJson(route($route, $query))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
+    }
+
+    public function test_payment_validation_errors_can_render_with_array_input(): void
+    {
+        $cashier = $this->userWithRole('kasir');
+        Rental::factory()->create();
+
+        $this->actingAs($cashier)->from(route('payments.index'))
+            ->post(route('payments.store'), [
+                '_modal' => 'create',
+                'rental_id' => ['1'],
+                'method' => ['cash'],
+                'status' => ['verified'],
+                'reject_reason' => ['invalid'],
+            ])->assertRedirect(route('payments.index'))
+            ->assertSessionHasErrors(['rental_id', 'method', 'status', 'reject_reason']);
+
+        $this->withCookie(config('session.cookie'), session()->getId())
+            ->get(route('payments.index'))->assertOk()
+            ->assertSee('Bukti belum tersimpan.');
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_rental_validation_errors_can_render_with_array_input(): void
+    {
+        $renter = $this->userWithRole('penyewa');
+        $item = Item::factory()->create();
+
+        $this->actingAs($renter)->from(route('rentals.index'))
+            ->post(route('rentals.store'), [
+                '_modal' => 'create',
+                'start_date' => ['2027-01-01'],
+                'end_date' => ['2027-01-02'],
+                'notes' => ['invalid'],
+                'items' => [['item_id' => $item->id, 'qty' => 1]],
+            ])->assertRedirect(route('rentals.index'))
+            ->assertSessionHasErrors(['start_date', 'end_date', 'notes']);
+
+        $this->withCookie(config('session.cookie'), session()->getId())
+            ->get(route('rentals.index'))->assertOk()
+            ->assertSee('Rencana belum tersimpan.');
+        $this->assertDatabaseCount('rentals', 0);
     }
 
     private function imageUpload(string $name): UploadedFile

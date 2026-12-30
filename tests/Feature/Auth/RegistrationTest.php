@@ -4,7 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -50,6 +53,39 @@ class RegistrationTest extends TestCase
 
         $response->assertSessionHasErrors('password');
         $this->assertGuest();
+    }
+
+    public function test_failed_registration_rolls_back_the_user_and_role_so_it_can_be_retried(): void
+    {
+        $this->seed(RoleSeeder::class);
+        Event::listen(Registered::class, function (): void {
+            throw new RuntimeException('Registration listener failed.');
+        });
+
+        $payload = [
+            'name' => 'Test User',
+            'username' => 'testuser',
+            'email' => 'test@example.com',
+            'phone' => '081234567890',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ];
+
+        $this->from('/register')->post('/register', $payload)
+            ->assertRedirect('/register')
+            ->assertSessionHas('error', 'Pendaftaran gagal. Silakan coba kembali.');
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('model_has_roles', 0);
+
+        Event::forget(Registered::class);
+
+        $this->post('/register', $payload)
+            ->assertRedirect(route('dashboard.penyewa', absolute: false));
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_registration_shows_clear_username_and_password_confirmation_errors(): void

@@ -15,8 +15,8 @@
                         <video x-ref="video" muted playsinline class="aspect-video w-full object-cover"></video>
                     </div>
                     <p x-cloak x-show="cameraError" role="alert" class="mt-3 text-sm text-red-800 dark:text-red-200" x-text="cameraError"></p>
-                    <button type="button" class="btn-primary mt-4" x-on:click="startCamera()">Buka kamera</button>
-                    <button type="button" class="btn-secondary mt-4" x-show="cameraActive" x-on:click="stopCamera()">Matikan kamera</button>
+                    <button type="button" class="btn-primary mt-4 disabled:cursor-not-allowed disabled:opacity-60" x-on:click="startCamera()" x-bind:disabled="cameraStarting || cameraActive" x-bind:aria-busy="cameraStarting">Buka kamera</button>
+                    <button type="button" class="btn-secondary mt-4" x-cloak x-show="cameraStarting || cameraActive" x-on:click="stopCamera()">Matikan kamera</button>
                 </div>
                 <div class="border-t border-[var(--line)] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                     <h2 class="font-display text-xl">Input manual</h2>

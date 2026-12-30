@@ -2,6 +2,7 @@
 @php
     $fieldId = $id ?? 'field-'.str_replace(['[', ']', '.'], '-', $name);
     $errorKey = str_replace(['[', ']'], ['.', ''], $name);
+    $value = is_scalar($value) || $value instanceof \Stringable ? $value : null;
 @endphp
 <div>
     <label for="{{ $fieldId }}" class="mb-2 block text-sm font-semibold">{{ $label }} @if ($required) <span class="muted" aria-hidden="true">*</span> @endif</label>

@@ -57,6 +57,30 @@ class InventoryManagementTest extends TestCase
         $this->actingAs($actor)->post(route($resource.'.store'), [])->assertForbidden();
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function managementSearchResources(): array
+    {
+        return [
+            'admin users' => ['superadmin', 'users'],
+            'admin categories' => ['superadmin', 'categories'],
+            'admin roles' => ['superadmin', 'roles'],
+            'warehouse items' => ['staf_gudang', 'items'],
+        ];
+    }
+
+    #[DataProvider('managementSearchResources')]
+    public function test_management_search_rejects_array_and_oversized_queries(string $role, string $resource): void
+    {
+        $actor = $this->actor($role);
+
+        $this->actingAs($actor)->getJson(route($resource.'.index', ['q' => ['invalid']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('q');
+        $this->getJson(route($resource.'.index', ['q' => str_repeat('a', 256)]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('q');
+    }
+
     public function test_admin_can_create_a_user_with_a_hashed_password_and_selected_role(): void
     {
         $admin = $this->actor('superadmin');
